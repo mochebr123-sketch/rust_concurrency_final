@@ -26,7 +26,7 @@ Third, I tackled the concurrency problem. The issue here was pretty simple here 
 
 For the final part of the assignment, which was to compare Baseline speed with my solution speed, unfortunately I got mixed results with no guaranteed improvement. The difference between the Baseline and my solution was the implementation of the pop function. My pop function will ignore the oldest job if it doesn't fit. Instead, it will grab the next job that does fit. With this change, sometimes my solution would see up to +11% improvement while other times the Baseline would beat my  solution with about -8% as well. This is likely due to the random generation of the workloads, which can make it so that my policy happens to be faster. With this, I report no guaranteed improvement of my solution over the Baseline.
 
-
+Upon comparing the Baseline policy with my solution, the results were mixed. 
 # Discourse
 I consulted with developer Jaime Carrizales, below is his approach and method in fixing the scheduler:
 
