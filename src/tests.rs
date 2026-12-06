@@ -309,3 +309,93 @@ fn compare_solution_with_baseline() {
         100.0 * (baseline - candidate) / baseline
     );
 }
+
+// My tests (Moche)
+
+
+// Creates a waiting task with the specified ID and CPU cost.
+// This will be a helper function used in the two tests below. 
+fn waiting_task(id: u32, cpu_cost: u32) -> WaitingTask {
+    WaitingTask {
+        task: Task {
+            id,
+            kind: if cpu_cost == 35 {
+                TaskKind::Cpu
+            } else {
+                TaskKind::Io
+            },
+            duration_ms: 20,
+            cpu_cost,
+        },
+        arrived_at: Duration::ZERO,
+    }
+}
+
+
+// This test queues two jobs: job 1 costing 35, job 2 costing 10. There is only 10 budget avaliable.
+// Expected result: Job 2 is dispatched, Job 1 remains queued. Later, job 1 is picked once enough budget is available.
+#[test]
+fn dispatches_fitting_job_behind_blocked_front() {
+    let mut policy = Solution::default();
+    policy.push(waiting_task(1, 35)); // Oldest job needs more budget.
+    policy.push(waiting_task(2, 10)); // This later job fits.
+
+    let selected = policy
+        .pop(
+            Capacity { slots: 1, budget: 10 },
+            Duration::ZERO,
+        )
+        .unwrap();
+
+    assert_eq!(selected.task.id, 2);
+    assert_eq!(policy.len(), 1); // The skipped job is still waiting.
+
+    let selected = policy
+        .pop(
+            Capacity { slots: 1, budget: 35 },
+            Duration::ZERO,
+        )
+        .unwrap();
+
+    assert_eq!(selected.task.id, 1); // It can run when enough budget is free.
+    assert_eq!(policy.len(), 0);
+}
+
+#[test]
+
+// This test gives the policy two jobs, but only 9 budget units
+// Expected result: None since both jobs remain queued. 
+fn keeps_waiting_jobs_when_none_fit() {
+    let mut policy = Solution::default();
+    policy.push(waiting_task(1, 35));
+    policy.push(waiting_task(2, 10));
+
+    let selected = policy.pop(
+        Capacity { slots: 1, budget: 9 },
+        Duration::ZERO,
+    );
+
+    assert!(selected.is_none());
+    assert_eq!(policy.len(), 2); // Neither job was removed.
+}
+
+
+// This test will check to make sure jobs can actually run concurrently.
+// Pass = concurrent execution Fail = workers arent running concurrently. 
+#[test]
+fn workers_run_jobs_concurrently() {
+    let mut jobs = tasks(2, 35);
+    for job in &mut jobs {
+        job.kind = TaskKind::Cpu;
+        job.duration_ms = 500;
+    }
+
+    let result = run_tasks(jobs, Duration::ZERO);
+    let first = &result.tasks[0];
+    let second = &result.tasks[1];
+
+    assert!(
+        first.start < second.finish && second.start < first.finish,
+        "expected the jobs' execution intervals to overlap"
+    );
+}
